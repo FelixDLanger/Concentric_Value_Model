@@ -35,7 +35,7 @@ In plain terms:
 
 The CVM **methodology, layer architecture, and scoring framework** are original doctoral research. The AGPL covers the software implementation; the underlying research framework is subject to academic citation norms. Cite as:
 
-> Langer, F. (2026). *The Concentric Value Model: A Modernized Extension of Benjamin Graham’s Value Criteria.* GlobalNxt University DBA research. <https://github.com/FelixDLanger/Concentric_Value_Model>
+> Langer, F. D. (2026). *The Concentric Value Model - A Modern Framework for Evaluating Public Companies and Stock Price Performance for Contemporary Capital Markets.* SSRN working paper. <https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6846940>
 
 **Commercial licenses** are available for organizations that need to use CVM without AGPL obligations — for example, embedding the scoring engine in a closed-source fintech product, or using the methodology in branded investment research. See <COMMERCIAL.md>.
 
