@@ -342,10 +342,11 @@
     <h3>Empirical research scope and limitations</h3>
     <p>The empirical findings referenced in the tool derive from a study of 200 large-cap firms (US-only sub-sample of approximately 100 firms used as the primary analysis) over the 2016-2025 period. Key limitations disclosed transparently in the full methodology document:</p>
     <ul>
-      <li>Ownership data (D6, D7) uses point-in-time snapshots rather than historical 13F-aggregated time series — captures cross-sectional ranking but not within-firm time variation</li>
+      <li>Ownership data (D6, D7) uses one current snapshot per firm, applied to all past quarters, rather than historical 13F-aggregated time series, so past scores contain later information</li>
       <li>Two dimensions (D8 culture, D9 progressive practices) are derived from annual sector-tier baselines rather than per-firm data</li>
       <li>Sector baselines are static and calibrated to the disinflationary 2010s-2020s regime; regime-conditional baselines are a planned research extension</li>
       <li>Survivorship bias: the universe consists of current index constituents; firms delisted or acquired during the study period are not included</li>
+      <li>One-year returns measured every quarter overlap; with that taken into account, the sector backtest shows no statistically significant excess return</li>
       <li>The portfolio backtest does not model transaction costs, taxes, or market-impact frictions</li>
     </ul>
 
@@ -353,7 +354,7 @@
     <p>Firm-level fundamental data is sourced from SimFin (paid academic tier, study period only) and Yahoo Finance public data (yfinance library, ongoing). Macroeconomic context relies on World Bank data, Trading Economics public dashboards, and user-provided paste flows. ESG sector-tier baselines are anchored to publicly available Sustainalytics 2024 industry reports; D8 culture baselines reference Glassdoor sector aggregates. All sources and refresh cadences are documented in the open research repository.</p>
 
     <h3>Code, methodology, and reproducibility</h3>
-    <p>The full scoring engine, validated against 18 reference cases at 100% parity between the JavaScript public tool and the Python research codebase, is open-source and available at:</p>
+    <p>The scoring engine is open source. The Python version used in the study agrees with the JavaScript engine of that time on 18 reference cases. Since October 2026 this tool weights corporate positioning at 25% and the organisational core at 15%, as in the paper; the study was run with 22% and 18%, which moves a composite score by less than one point. The code is available at:</p>
     <ul>
       <li><strong>Public tool source:</strong> <a href="https://github.com/FelixDLanger/Concentric_Value_Model" target="_blank" rel="noopener" style="color:var(--gold-deep);">github.com/FelixDLanger/Concentric_Value_Model</a></li>
       <li><strong>Research codebase and findings:</strong> <a href="https://github.com/FelixDLanger/CVM-Research" target="_blank" rel="noopener" style="color:var(--gold-deep);">github.com/FelixDLanger/CVM-Research</a></li>
@@ -432,7 +433,7 @@
 
   <footer>
     <p>The <em>Concentric Value Model</em> integrates Benjamin Graham's defensive criteria (1973) with literature on financial engineering, technology adoption, governance, ownership concentration, and organisational practices. Layer weights are proposed based on qualitative research and the Concentric Value Model — the tool invites researchers to empirically test them. Per-company composite scores reflect a single firm's alignment with the framework's ten dimensions at the time of measurement; they are not return forecasts, peer rankings, or relative-value statements. A higher score does not imply a higher expected return.</p>
-    <p>The model uses sector-baseline fundamentals (median P/E, P/B, EPS growth, etc.) drawn from publicly available reference ranges for instant analysis on any ticker. For the ~200 names in the curated reference universe, fundamentals are refreshed quarterly via an automated pipeline drawing on Yahoo Finance, World Bank macroeconomic data, and Finnhub ESG scores; the resulting scores may be up to 90 days old between refreshes. For sharper reads on any name at any time, click <em>Look up on Yahoo Finance</em>, copy the current price and key ratios from there, and paste them in.</p>
+    <p>The model uses sector-baseline fundamentals (median P/E, P/B, EPS growth, etc.) drawn from publicly available reference ranges for instant analysis on any ticker. For the ~200 names in the curated reference universe, fundamentals are refreshed quarterly via an automated pipeline drawing on Yahoo Finance, World Bank macroeconomic data, and Finnhub ESG scores; the data may be up to 90 days old between refreshes. For sharper reads on any name at any time, click <em>Look up on Yahoo Finance</em>, copy the current price and key ratios from there, and paste them in.</p>
     <p class="credit">Felix Langer · 2026 · Research and educational use only · Not investment advice · No buy/sell recommendation · No warranty · Decisions are the reader's own · <button class="footer-disclaimer-link" onclick="App.openDisclaimer()">Read Full Disclaimer &amp; Methodology</button> · <a href="https://www.linkedin.com/in/felix-langer-2a8425168" target="_blank" rel="noopener" style="color:var(--gold-deep);text-decoration:none;border-bottom:1px solid var(--paper-4);">Connect on LinkedIn ↗</a> · <span style="font-family:var(--mono);font-size:10px;opacity:0.5;">build 2026-05-11.r</span></p>
   </footer>
 </div>
@@ -450,6 +451,8 @@ const SECTOR_NAMES = {
   COMM: 'Communication', UTIL: 'Utilities', RE: 'Real Estate',
   ETF: 'Fund / ETF'
 };
+// The reference file (cvm-data.json) uses these names for four of the sectors
+const SECTOR_ALIASES = { HEALTH: 'HC', IND: 'INDUS', CONS_S: 'CONS_D', REAL: 'RE' };
 const CAP_NAMES = { M: 'Mega Cap', L: 'Large Cap', I: 'Mid Cap', S: 'Small Cap' };
 const COUNTRY_NAMES = {
   US:'United States', DE:'Germany', GB:'United Kingdom', FR:'France', NL:'Netherlands',
@@ -547,17 +550,17 @@ const COUNTRY_ADJ = {
 const EMPIRICAL_SECTOR_STATS = {
   TECH:   { meanComposite: 72.3, meanFwd1yReturnPct: 32.1, nFirms: 24 },
   COMM:   { meanComposite: 65.4, meanFwd1yReturnPct: 17.9, nFirms: 7 },
-  HC:     { meanComposite: 65.2, meanFwd1yReturnPct: 14.6, nFirms: 17 },
-  CONS_D: { meanComposite: 64.9, meanFwd1yReturnPct: 13.9, nFirms: 8 },
-  FIN:    { meanComposite: 60.2, meanFwd1yReturnPct: 21.1, nFirms: 16 },
-  INDUS:  { meanComposite: 59.9, meanFwd1yReturnPct: 20.0, nFirms: 11 },
-  CONS_C: { meanComposite: 59.0, meanFwd1yReturnPct: 24.1, nFirms: 6 },
+  HC:     { meanComposite: 65.2, meanFwd1yReturnPct: 14.6, nFirms: 18 },
+  CONS_D: { meanComposite: 64.9, meanFwd1yReturnPct: 13.9, nFirms: 7 },
+  FIN:    { meanComposite: 60.2, meanFwd1yReturnPct: 21.1, nFirms: 20 },
+  INDUS:  { meanComposite: 59.9, meanFwd1yReturnPct: 20.0, nFirms: 9 },
+  CONS_C: { meanComposite: 59.0, meanFwd1yReturnPct: 24.1, nFirms: 9 },
   RE:     { meanComposite: 58.1, meanFwd1yReturnPct: 14.5, nFirms: 1 },
   UTIL:   { meanComposite: 57.8, meanFwd1yReturnPct: 14.8, nFirms: 1 },
   MAT:    { meanComposite: 54.1, meanFwd1yReturnPct: 18.1, nFirms: 1 },
   ENERGY: { meanComposite: 53.3, meanFwd1yReturnPct: 14.3, nFirms: 3 }
 };
-const EMPIRICAL_STUDY_PERIOD = '2016-Q1 to 2025-Q4';
+const EMPIRICAL_STUDY_PERIOD = '2016–2025';
 const EMPIRICAL_STUDY_N = 200;
 const EMPIRICAL_STUDY_OBS = 3260;
 
@@ -1400,6 +1403,7 @@ function renderAnalysis(stock, results, fundamentals, source, fetchedAt) {
       <p class="ec-intro">
         Observational data only. Statistics describe historical patterns in the
         research sample of ${EMPIRICAL_STUDY_N} firms (US-only sub-sample, ${EMPIRICAL_STUDY_OBS.toLocaleString()} firm-quarter observations).
+        The study found no statistically reliable link between CVM scores and later returns.
       </p>
       <div class="ec-rows">
         <div class="ec-row">
@@ -1415,8 +1419,8 @@ function renderAnalysis(stock, results, fundamentals, source, fetchedAt) {
           <span class="ec-value return">${ecStats.meanFwd1yReturnPct.toFixed(1)}%</span>
         </div>
         <div class="ec-row">
-          <span class="ec-label">Sector representation in sample</span>
-          <span class="ec-value">${ecStats.nFirms} firms</span>
+          <span class="ec-label">US firms of this sector in the study</span>
+          <span class="ec-value">${ecStats.nFirms}</span>
         </div>
       </div>
       <p class="ec-disclaimer">
@@ -1432,6 +1436,10 @@ function renderAnalysis(stock, results, fundamentals, source, fetchedAt) {
         <a href="https://github.com/FelixDLanger/CVM-Research" target="_blank" rel="noopener">github.com/FelixDLanger/CVM-Research</a>
       </div>
     </section>`;
+  }
+
+  if (stock.sectorAssumed) {
+    statusHTML += `<div class="status-banner stale"><span class="status-dot"></span><span><strong>Sector not known</strong> · scored as ${SECTOR_NAMES[stock.sector]} with large-cap values. Set the sector under <em>Refine the analysis</em> or paste the Yahoo data.</span><span class="spacer"></span></div>`;
   }
 
   // Fundamentals editor
@@ -2482,7 +2490,7 @@ const App = {
   // and the tool still works exactly as before (type-a-ticker path).
   //
   // The fetch URL is relative — works whether the tool is hosted at the repo
-  // root or under a /concentric-value-model/ path, on GitHub Pages or elsewhere.
+  // root or under a /Concentric_Value_Model/ path, on GitHub Pages or elsewhere.
   //
   // Default sort is alphabetical by ticker (no implicit ranking). Users can
   // toggle to score-descending if they want to see the league-table view.
@@ -2515,11 +2523,17 @@ const App = {
       // Build the entries list with per-entry validation. One bad entry must
       // not break the whole dropdown.
       const entries = [];
+      let liveDims = 0;
       for (const [ticker, e] of Object.entries(data.tickers)) {
         try {
           if (!e || typeof e !== 'object') continue;
           if (e.composite == null) continue;  // skip entries that failed in the pipeline
           if (!e.meta || typeof e.meta !== 'object') continue;
+          const { stock, data: fund } = this._fromReference(e);
+          const dims = computeDimensions(stock, fund);
+          e.composite = computeComposite(computeLayerScores(dims));
+          e.quartile = getQuartile(e.composite).q;
+          liveDims += Object.keys(dims._dataDriven).length;
           entries.push(e);
         } catch (_) {
           // Per-entry isolation — keep going on malformed entries
@@ -2533,7 +2547,7 @@ const App = {
       const count = $('#watchlist-count');
       if (row) row.classList.remove('hidden');
       if (count) count.textContent = `(${entries.length} of ${data.ticker_count || entries.length} as of ${(data.generated_at || '').slice(0,10)})`;
-      if (statusEl) statusEl.textContent = `✓ avg ${data.avg_data_driven_dimensions || '?'}/10 dims live`;
+      if (statusEl && entries.length) statusEl.textContent = `✓ avg ${(liveDims / entries.length).toFixed(1)}/10 dims from company data`;
 
       // Populate the dropdown with the default sort
       this._renderWatchlistOptions();
@@ -2600,32 +2614,24 @@ const App = {
     this._renderWatchlistOptions();
   },
 
-  pickFromWatchlist() {
-    const sel = $('#i-watchlist');
-    if (!sel || !sel.value || !this._watchlist) return;
-    const entry = this._watchlist.tickers[sel.value];
-    if (!entry) return;
-
-    // Populate the ticker input box visibly (so user sees what was selected)
-    const tickerEl = $('#i-ticker');
-    if (tickerEl) tickerEl.value = entry.ticker;
-
-    // Hydrate STATE.current from the pre-scored entry's metadata
-    STATE.current = {
+  // Reference-universe entry → the stock and the fundamentals the scoring engine takes.
+  // The scores in the file come from the pipeline's simplified scoring and are not used:
+  // list and analysis both show what this engine computes.
+  _fromReference(entry) {
+    const m = entry.meta || {}, f = entry.fundamentals || {};
+    const sector = SECTOR_ALIASES[m.sector] || m.sector;
+    const stock = {
       ticker: entry.ticker,
-      name: (entry.meta && entry.meta.name) || entry.ticker,
-      sector: (entry.meta && entry.meta.sector) || 'IND',
-      cap: (entry.meta && entry.meta.cap) || 'L',
-      country: (entry.meta && entry.meta.country) || 'US',
+      name: m.name || entry.ticker,
+      sector: SECTOR_BASELINES[sector] ? sector : 'INDUS',
+      cap: m.cap || 'L',
+      country: m.country || 'US',
     };
-
-    // Hydrate STATE.data with the pre-fetched fundamentals so per-dim scoring
-    // matches the JSON's pre-computed dimensions exactly.
-    const f = entry.fundamentals || {};
-    STATE.data = {
+    const price = f.price != null ? f.price : m.price;
+    const data = {
       source: 'watchlist',
-      price: f.price,
-      previousClose: f.price,  // unknown separately; use price as anchor
+      price,
+      previousClose: price,  // unknown separately; use price as anchor
       pe: f.pe, pb: f.pb, peg: f.peg, eps: f.eps,
       currentRatio: f.current_ratio,
       debtEquity: f.debt_equity,
@@ -2645,12 +2651,30 @@ const App = {
       institutionalOwnershipPct: f.institutional_ownership_pct,
       esgRisk: f.esg_risk,
     };
-    // Compute price-in-range if possible (used by D10)
-    if (STATE.data.price && STATE.data.fiftyTwoWeekLow && STATE.data.fiftyTwoWeekHigh
-        && STATE.data.fiftyTwoWeekHigh > STATE.data.fiftyTwoWeekLow) {
-      STATE.data.priceInRange = (STATE.data.price - STATE.data.fiftyTwoWeekLow)
-        / (STATE.data.fiftyTwoWeekHigh - STATE.data.fiftyTwoWeekLow);
+    // Price position within the 52-week range (used by the market dynamics dimension)
+    if (data.price && data.fiftyTwoWeekLow && data.fiftyTwoWeekHigh > data.fiftyTwoWeekLow) {
+      data.priceInRange = clamp((data.price - data.fiftyTwoWeekLow) / (data.fiftyTwoWeekHigh - data.fiftyTwoWeekLow), 0, 1);
     }
+    return { stock, data };
+  },
+
+  pickFromWatchlist() {
+    const sel = $('#i-watchlist');
+    if (!sel || !sel.value || !this._watchlist) return;
+    const entry = this._watchlist.tickers[sel.value];
+    if (!entry) return;
+
+    // Populate the ticker input box visibly (so user sees what was selected)
+    const tickerEl = $('#i-ticker');
+    if (tickerEl) tickerEl.value = entry.ticker;
+    this._showReference(entry);
+  },
+
+  _showReference(entry) {
+    const { stock, data } = this._fromReference(entry);
+    STATE.current = stock;
+    STATE.data = data;
+    STATE.fetchedAt = null;
     STATE.source = 'watchlist';
     STATE.propagationBanner = null;
     this.render();
@@ -2715,7 +2739,9 @@ const App = {
 
   analyse() {
     const inp = this.readInputs(); if (!inp) return;
-    STATE.current = { ticker:inp.ticker, name:inp.name, sector:inp.sector, cap:inp.cap, country:inp.country };
+    const known = this._watchlist && this._watchlist.tickers[inp.ticker];
+    if (known && known.meta) { this._showReference(known); return; }
+    STATE.current = { ticker:inp.ticker, name:inp.name, sector:inp.sector, cap:inp.cap, country:inp.country, sectorAssumed:true };
     if (inp.price != null) {
       STATE.data = { source:'manual', price: inp.price };
       STATE.source = 'manual';
@@ -2903,12 +2929,14 @@ const App = {
         name: parsed.name || ticker,
         sector: parsed.sector || 'INDUS',
         cap: parsed.cap || 'L',
-        country: parsed.country || 'US'
+        country: parsed.country || 'US',
+        sectorAssumed: !parsed.sector
       };
     } else {
       // Merge — fill blanks but don't overwrite manually-set values
       if (parsed.name && STATE.current.name === STATE.current.ticker) STATE.current.name = parsed.name;
       if (parsed.sector && STATE.current.sector === 'INDUS') STATE.current.sector = parsed.sector;
+      if (parsed.sector) STATE.current.sectorAssumed = false;
       if (parsed.cap && STATE.current.cap === 'L') STATE.current.cap = parsed.cap;
       if (parsed.country && STATE.current.country === 'US') STATE.current.country = parsed.country;
     }
@@ -3094,7 +3122,7 @@ const App = {
     const newCountry = getStr('r-country');
     if (newTicker) STATE.current.ticker = newTicker.toUpperCase();
     if (newName) STATE.current.name = newName;
-    if (newSector) STATE.current.sector = newSector;
+    if (newSector) { STATE.current.sector = newSector; STATE.current.sectorAssumed = false; }
     if (newCap) STATE.current.cap = newCap;
     if (newCountry) STATE.current.country = newCountry;
     // Update fundamentals

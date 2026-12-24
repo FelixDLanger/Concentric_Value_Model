@@ -1,8 +1,12 @@
 # CVM Data Pipeline
 
 `cvm_data.py` runs quarterly via GitHub Actions, fetches fundamentals for 200 curated
-tickers, computes the 10-dimensional CVM scores, and commits `cvm-data.json` to the repo
-root. The HTML tool fetches that JSON on page load to populate the watchlist dropdown.
+tickers, and commits `cvm-data.json` to the repo root. The HTML tool fetches that JSON on page load to
+populate the watchlist dropdown.
+
+The tool uses the fundamentals and company details from the file and computes every score with its
+own engine, so the dropdown and the analysis always agree. The scores in the file come from a
+simplified scoring in this script and are not displayed.
 
 ## Files
 

@@ -5,7 +5,7 @@ Runs quarterly via GitHub Actions. For each of 200 curated tickers:
   1. Fetches fundamentals via yfinance (primary source)
   2. Fetches ESG score via Finnhub free tier (D9 fallback)
   3. Fetches country macro data via World Bank API (D1)
-  4. Computes the 10-dimensional CVM scores (mirrors the JS logic)
+  4. Computes simplified CVM scores for reference (the tool shows the scores of its own engine)
   5. Writes cvm-data.json
 
 Design principles:
@@ -551,7 +551,8 @@ def clamp(v: float, lo: float = 0, hi: float = 100) -> int:
         return 50
 
 
-# Sector baseline scores per dimension (mirrors LAYERS/SECTOR_BASELINES from JS)
+# Sector baseline scores per dimension. Simplified: these are NOT the baselines of the JS engine,
+# which computes the scores shown in the tool.
 SECTOR_BASELINES = {
     "TECH":     {"financial_metrics": 58, "financial_engineering": 60, "tech_adoption": 80, "strategic_transformation": 68, "management_stake": 56, "ownership_structure": 60, "progressive_practices": 60, "market_dynamics": 56},
     "HEALTH":   {"financial_metrics": 56, "financial_engineering": 62, "tech_adoption": 65, "strategic_transformation": 60, "management_stake": 50, "ownership_structure": 62, "progressive_practices": 62, "market_dynamics": 50},
