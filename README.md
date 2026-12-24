@@ -10,14 +10,14 @@ An analytical framework demonstrator. Enter any ticker and the model returns a c
 
 ## How to use
 
-1. Type a ticker or company name (e.g. “Apple” or “AAPL”)
-1. Run Analysis to see sector-baseline scoring
+1. Type a ticker or company name (e.g. “Apple” or “AAPL”), or pick one of the 200 reference stocks
+1. Run Analysis: reference stocks are scored with their quarterly data, all others with sector baselines
 1. Paste Yahoo Finance summary to sharpen 2–4 dimensions
 1. Use the per-dimension Sharpen affordances to populate the remaining six
 
 ## Methodology
 
-Layer weights are derived from qualitative research on the Concentric Value Model. Full methodology is detailed in the underlying DBA paper by Felix Langer.
+Layer weights are derived from qualitative research on the Concentric Value Model. Full methodology is detailed in the [SSRN working paper](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6846940). An empirical test of the framework, including its null results, is in [CVM-Research](https://github.com/FelixDLanger/CVM-Research).
 
 ## Disclaimer
 
