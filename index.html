@@ -471,6 +471,8 @@ const LAYERS = [
   { id:'org',     name:'Organisational Core',    short:'ORG',       weight:0.15, color:'#a83838', dimensions:['culture_purpose','progressive_practices'] },
   { id:'opt',     name:'Market Dynamics',        short:'MKT',       weight:0.05, color:'#6b8068', dimensions:['market_dynamics'] }
 ];
+// The rings and the list beside them, from the edge to the center, as in Section 6.2 of the paper.
+const RING_ORDER = ['macro','opt','finarch','corp','gov','org'].map(id => LAYERS.find(l => l.id === id));
 
 const DIMENSIONS = {
   macro_environment:        { name:'Macroeconomic Environment',  layer:'macro',   desc:'Inflation regime, rate sensitivity, and geopolitical exposure faced by the company.' },
@@ -1194,7 +1196,7 @@ function buildVerdict(stock, results) {
 /* ---------- 9. RENDERING ---------- */
 function renderConcentricSVG(layerScores) {
   const cx = 230, cy = 230, maxR = 200;
-  const visualLayers = LAYERS.slice().reverse();
+  const visualLayers = RING_ORDER;
   let svg = `<svg viewBox="0 0 460 460" class="concentric-svg" xmlns="http://www.w3.org/2000/svg">`;
   for (let i = 0; i < visualLayers.length; i++) {
     const layer = visualLayers[i];
@@ -1258,7 +1260,7 @@ function renderAnalysis(stock, results, fundamentals, source, fetchedAt) {
 
   // Layer rows
   let layerRowsHTML = '';
-  for (const layer of LAYERS) {
+  for (const layer of RING_ORDER) {
     const sc = results.layerScores[layer.id] || 50;
     layerRowsHTML += `<div class="layer-row" style="--layer-color:${layer.color}"><span class="layer-num">${layer.short}</span><span class="layer-name">${layer.name} <em>${Math.round(layer.weight * 100)}%</em></span><span class="layer-weight">w ${layer.weight.toFixed(2)}</span><span class="layer-score">${sc}</span></div>`;
   }
